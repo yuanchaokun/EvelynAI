@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EvelynAI · 智能机票比价</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script>
+tailwind.config={theme:{extend:{fontFamily:{sans:['"Noto Sans SC"','Inter','system-ui','sans-serif']},colors:{brand:{50:'#eef2ff',100:'#e0e7ff',200:'#c7d2fe',300:'#a5b4fc',400:'#818cf8',500:'#6366f1',600:'#4f46e5',700:'#4338ca',800:'#3730a3',900:'#312e81'}},animation:{'fade-in':'fadeIn .4s ease-out','slide-up':'slideUp .5s ease-out'},keyframes:{fadeIn:{from:{opacity:0},to:{opacity:1}},slideUp:{from:{opacity:0,transform:'translateY(20px)'},to:{opacity:1,transform:'translateY(0)'}}}}}}
+</script>
+<style>
+*{scrollbar-width:thin;scrollbar-color:#c7d2fe transparent}
+.glass{background:rgba(255,255,255,0.8);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.glass-dark{background:rgba(255,255,255,0.05);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.score-ring{transition:stroke-dashoffset 1s ease-out}
+.flight-card{transition:all .25s ease}
+.flight-card:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(99,102,241,.12)}
+.badge-best{background:linear-gradient(135deg,#f59e0b,#f97316)}
+.badge-cheap{background:linear-gradient(135deg,#10b981,#059669)}
+.badge-fast{background:linear-gradient(135deg,#3b82f6,#2563eb)}
+.badge-service{background:linear-gradient(135deg,#8b5cf6,#7c3aed)}
+.autocomplete-dropdown{max-height:280px;overflow-y:auto}
+.progress-bar{animation:progressAnim 2s ease-in-out infinite}
+@keyframes progressAnim{0%{width:0%}50%{width:70%}100%{width:100%}}
+.compare-bar{transition:transform .3s ease,opacity .3s ease}
+.skeleton{background:linear-gradient(90deg,#f1f5f9 25%,#e2e8f0 50%,#f1f5f9 75%);background-size:200% 100%;animation:shimmer 1.5s infinite}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.tab-active{border-bottom:2px solid #4f46e5;color:#4f46e5;font-weight:600}
+.demo-stripe{background:repeating-linear-gradient(-45deg,transparent,transparent 10px,rgba(251,191,36,.04) 10px,rgba(251,191,36,.04) 20px)}
+</style>
+</head>
+<body class="bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 min-h-screen font-sans text-slate-800">
+
+<header class="sticky top-0 z-50 glass border-b border-white/50">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center shadow-lg shadow-brand-500/25">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+      </div>
+      <span class="text-xl font-bold bg-gradient-to-r from-brand-600 to-brand-800 bg-clip-text text-transparent">EvelynAI</span>
+      <span class="text-xs text-slate-400 hidden sm:inline ml-1">智能机票比价</span>
+    </div>
+    <div class="flex items-center gap-3 text-sm text-slate-500">
+      <span class="hidden md:inline">全球航线 · 多平台比价 · AI 评分</span>
+      <a href="learn.html" class="ml-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-600 text-xs font-medium hover:bg-indigo-100 transition">🎓 编程教学</a>
+    </div>
+  </div>
+</header>
+
+<section id="hero" class="relative overflow-hidden">
+  <div class="absolute inset-0 bg-gradient-to-br from-brand-600 via-brand-700 to-purple-800"></div>
+  <div class="absolute inset-0 opacity-10" style="background-image:url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 80 80%22><circle cx=%2240%22 cy=%2240%22 r=%221%22 fill=%22white%22/></svg>');background-size:80px 80px"></div>
+  <div class="relative max-w-5xl mx-auto px-4 sm:px-6 py-10 md:py-16">
+    <div class="text-center mb-8">
+      <h1 class="text-3xl md:text-4xl font-extrabold text-white mb-3 tracking-tight">告别反复比价，一键找到最优机票</h1>
+      <p class="text-brand-200 text-base md:text-lg">覆盖携程、飞猪、去哪儿、天巡等 9 大平台 · 智能评分 · 一键直达真实价格</p>
+    </div>
+    <div class="glass rounded-2xl p-5 md:p-7 shadow-2xl shadow-black/10">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4">
+        <div class="md:col-span-3 relative">
+          <label class="block text-xs font-medium text-slate-500 mb-1.5">出发城市</label>
+          <div class="relative">
+            <input id="origin-input" type="text" placeholder="输入城市或机场" autocomplete="off" class="w-full h-12 pl-10 pr-3 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" onfocus="showDropdown('origin')" oninput="searchAirport('origin',this.value)">
+            <svg class="absolute left-3 top-3.5 w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 000 20 14.5 14.5 0 000-20M2 12h20"/></svg>
+          </div>
+          <input type="hidden" id="origin-code">
+          <div id="origin-dropdown" class="hidden absolute z-50 w-full mt-1 bg-white rounded-xl shadow-xl border border-slate-100 autocomplete-dropdown"></div>
+        </div>
+        <div class="md:col-span-1 flex items-end justify-center pb-1">
+          <button onclick="swapCities()" class="w-10 h-10 rounded-full border border-slate-200 bg-white hover:bg-brand-50 flex items-center justify-center transition hover:border-brand-300 group">
+            <svg class="w-5 h-5 text-slate-400 group-hover:text-brand-600 transition" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 16l-4-4m0 0l4-4m-4 4h18M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+          </button>
+        </div>
+        <div class="md:col-span-3 relative">
+          <label class="block text-xs font-medium text-slate-500 mb-1.5">到达城市</label>
+          <div class="relative">
+            <input id="dest-input" type="text" placeholder="输入城市或机场" autocomplete="off" class="w-full h-12 pl-10 pr-3 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" onfocus="showDropdown('dest')" oninput="searchAirport('dest',this.value)">
+            <svg class="absolute left-3 top-3.5 w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z"/><path d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          </div>
+          <input type="hidden" id="dest-code">
+          <div id="dest-dropdown" class="hidden absolute z-50 w-full mt-1 bg-white rounded-xl shadow-xl border border-slate-100 autocomplete-dropdown"></div>
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-xs font-medium text-slate-500 mb-1.5">出发日期</label>
+          <input id="dep-date" type="date" class="w-full h-12 px-3 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition">
+        </div>
+        <div class="md:col-span-3 grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1.5">乘客</label>
+            <select id="passengers" class="w-full h-12 px-3 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-brand-500 outline-none transition">
+              <option value="1">1 位</option><option value="2">2 位</option><option value="3">3 位</option><option value="4">4 位</option><option value="5">5 位</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1.5">舱位</label>
+            <select id="cabin" class="w-full h-12 px-3 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-brand-500 outline-none transition">
+              <option value="economy">经济舱</option><option value="premium_economy">超级经济舱</option><option value="business">商务舱</option><option value="first">头等舱</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="mt-5 flex justify-center">
+        <button id="search-btn" onclick="doSearch()" class="h-12 px-10 rounded-xl bg-gradient-to-r from-brand-600 to-brand-700 text-white font-semibold text-base shadow-lg shadow-brand-600/30 hover:shadow-brand-600/50 hover:from-brand-500 hover:to-brand-600 transition-all active:scale-[.98] flex items-center gap-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          搜索航班
+        </button>
+      </div>
+    </div>
+    <div class="mt-6 flex flex-wrap justify-center gap-2">
+      <span class="text-brand-200 text-xs mr-1 pt-1">热门:</span>
+      <button onclick="quickSearch('PVG','NRT')" class="px-3 py-1 rounded-full text-xs glass-dark text-white/80 hover:text-white hover:bg-white/10 transition">上海→东京</button>
+      <button onclick="quickSearch('PEK','ICN')" class="px-3 py-1 rounded-full text-xs glass-dark text-white/80 hover:text-white hover:bg-white/10 transition">北京→首尔</button>
+      <button onclick="quickSearch('CAN','BKK')" class="px-3 py-1 rounded-full text-xs glass-dark text-white/80 hover:text-white hover:bg-white/10 transition">广州→曼谷</button>
+      <button onclick="quickSearch('PVG','SIN')" class="px-3 py-1 rounded-full text-xs glass-dark text-white/80 hover:text-white hover:bg-white/10 transition">上海→新加坡</button>
+      <button onclick="quickSearch('PEK','LHR')" class="px-3 py-1 rounded-full text-xs glass-dark text-white/80 hover:text-white hover:bg-white/10 transition">北京→伦敦</button>
+      <button onclick="quickSearch('PVG','LAX')" class="px-3 py-1 rounded-full text-xs glass-dark text-white/80 hover:text-white hover:bg-white/10 transition">上海→洛杉矶</button>
+      <button onclick="quickSearch('CTU','DPS')" class="px-3 py-1 rounded-full text-xs glass-dark text-white/80 hover:text-white hover:bg-white/10 transition">成都→巴厘岛</button>
+    </div>
+  </div>
+</section>
+
+<!-- Loading -->
+<section id="loading-section" class="hidden max-w-5xl mx-auto px-4 sm:px-6 py-12">
+  <div class="text-center mb-8">
+    <div class="inline-flex items-center gap-3 text-brand-600 font-medium">
+      <svg class="w-6 h-6 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+      正在搜索全球航班...
+    </div>
+    <div class="mt-3 w-64 mx-auto h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-brand-500 to-purple-500 rounded-full progress-bar"></div></div>
+  </div>
+  <div class="space-y-4">
+    <div class="bg-white rounded-2xl p-5 shadow-sm"><div class="flex gap-4"><div class="skeleton w-12 h-12 rounded-xl"></div><div class="flex-1 space-y-3"><div class="skeleton h-4 w-3/4 rounded"></div><div class="skeleton h-3 w-1/2 rounded"></div></div><div class="skeleton h-8 w-20 rounded-lg"></div></div></div>
+    <div class="bg-white rounded-2xl p-5 shadow-sm"><div class="flex gap-4"><div class="skeleton w-12 h-12 rounded-xl"></div><div class="flex-1 space-y-3"><div class="skeleton h-4 w-2/3 rounded"></div><div class="skeleton h-3 w-2/5 rounded"></div></div><div class="skeleton h-8 w-20 rounded-lg"></div></div></div>
+  </div>
+</section>
+
+<!-- Results -->
+<section id="results-section" class="hidden max-w-5xl mx-auto px-4 sm:px-6 py-8">
+  <div class="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
+    <div>
+      <h2 id="results-title" class="text-xl font-bold text-slate-800"></h2>
+      <p id="results-subtitle" class="text-sm text-slate-500 mt-0.5"></p>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="text-xs text-slate-500">排序:</span>
+      <div class="flex bg-slate-100 rounded-lg p-0.5">
+        <button onclick="sortFlights('value')" data-sort="value" class="sort-btn px-3 py-1.5 text-xs rounded-md transition font-medium tab-active bg-white shadow-sm">性价比</button>
+        <button onclick="sortFlights('price')" data-sort="price" class="sort-btn px-3 py-1.5 text-xs rounded-md transition font-medium text-slate-500">价格</button>
+        <button onclick="sortFlights('duration')" data-sort="duration" class="sort-btn px-3 py-1.5 text-xs rounded-md transition font-medium text-slate-500">用时</button>
+        <button onclick="sortFlights('rating')" data-sort="rating" class="sort-btn px-3 py-1.5 text-xs rounded-md transition font-medium text-slate-500">服务</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Platform Direct Links -->
+  <div id="platform-links" class="hidden mb-6">
+    <div class="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-2xl p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+          </div>
+          <div>
+            <h3 class="font-bold text-emerald-900 text-sm">⭐ 一键直达各平台真实价格</h3>
+            <p class="text-xs text-emerald-600">点击任意平台查看实时报价 · 这里是真实数据 · 无需任何密钥</p>
+          </div>
+        </div>
+        <button onclick="openAllPlatforms()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition shadow-md shadow-emerald-600/20 flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+          全部打开
+        </button>
+      </div>
+      <div id="platform-links-grid" class="grid grid-cols-3 md:grid-cols-5 gap-2"></div>
+    </div>
+  </div>
+
+  <!-- Demo Data Warning Banner -->
+  <div id="demo-banner" class="mb-5 p-3.5 rounded-xl bg-amber-50 border-2 border-amber-300 border-dashed flex items-start gap-3">
+    <span class="text-xl flex-shrink-0 mt-0.5">⚠️</span>
+    <div>
+      <div class="text-sm font-bold text-amber-800">以下航班为 AI 模拟演示数据，仅供参考排名思路</div>
+      <div class="text-xs text-amber-600 mt-0.5">真实票价请通过上方绿色面板「一键直达」各平台查看实时报价。演示数据帮你了解如何比较航班的性价比。</div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="flex flex-wrap gap-2 mb-5">
+    <button onclick="toggleFilter('direct')" id="filter-direct" class="filter-btn px-3 py-1.5 text-xs rounded-full border border-slate-200 bg-white text-slate-600 hover:border-brand-400 hover:text-brand-600 transition">仅直飞</button>
+    <button onclick="toggleFilter('refundable')" id="filter-refundable" class="filter-btn px-3 py-1.5 text-xs rounded-full border border-slate-200 bg-white text-slate-600 hover:border-brand-400 hover:text-brand-600 transition">可退票</button>
+    <button onclick="toggleFilter('fullservice')" id="filter-fullservice" class="filter-btn px-3 py-1.5 text-xs rounded-full border border-slate-200 bg-white text-slate-600 hover:border-brand-400 hover:text-brand-600 transition">全服务航司</button>
+    <button onclick="toggleFilter('wifi')" id="filter-wifi" class="filter-btn px-3 py-1.5 text-xs rounded-full border border-slate-200 bg-white text-slate-600 hover:border-brand-400 hover:text-brand-600 transition">机上WiFi</button>
+  </div>
+
+  <div id="ai-recommendation" class="mb-6 p-4 rounded-2xl bg-gradient-to-r from-brand-50 to-purple-50 border border-brand-100"></div>
+  <div id="flight-list" class="space-y-3"></div>
+  <div id="no-results" class="hidden text-center py-16">
+    <svg class="w-16 h-16 text-slate-300 mx-auto mb-4" fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 24 24"><path d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    <p class="text-slate-500 text-lg font-medium">未找到符合条件的航班</p>
+    <p class="text-slate-400 text-sm mt-1">请尝试调整筛选条件或更换日期</p>
+  </div>
+</section>
+
+<!-- Compare Bar -->
+<div id="compare-bar" class="fixed bottom-0 inset-x-0 z-50 compare-bar translate-y-full opacity-0">
+  <div class="max-w-5xl mx-auto px-4 pb-4">
+    <div class="glass rounded-2xl shadow-2xl border border-white/50 p-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="text-sm font-medium text-slate-700">已选 <span id="compare-count" class="text-brand-600 font-bold">0</span> 个航班</span>
+        <div id="compare-chips" class="flex gap-2"></div>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="clearCompare()" class="px-4 py-2 text-sm rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 transition">清除</button>
+        <button onclick="showCompareModal()" class="px-4 py-2 text-sm rounded-lg bg-brand-600 text-white font-medium hover:bg-brand-700 transition shadow-md">对比详情</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Compare Modal -->
+<div id="compare-modal" class="fixed inset-0 z-[100] hidden">
+  <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="hideCompareModal()"></div>
+  <div class="absolute inset-4 md:inset-8 bg-white rounded-2xl shadow-2xl overflow-auto animate-slide-up">
+    <div class="sticky top-0 bg-white/90 backdrop-blur-lg border-b border-slate-100 px-6 py-4 flex items-center justify-between z-10">
+      <h3 class="text-lg font-bold text-slate-800">航班对比</h3>
+      <button onclick="hideCompareModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center transition"><svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+    <div id="compare-content" class="p-6"></div>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div id="detail-modal" class="fixed inset-0 z-[100] hidden">
+  <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="hideDetailModal()"></div>
+  <div class="absolute inset-y-4 right-0 w-full max-w-lg bg-white shadow-2xl overflow-auto animate-slide-up md:rounded-l-2xl">
+    <div class="sticky top-0 bg-white/90 backdrop-blur-lg border-b border-slate-100 px-6 py-4 flex items-center justify-between z-10">
+      <h3 class="text-lg font-bold text-slate-800">航班详情 <span class="text-xs text-amber-500 font-normal ml-2">演示数据</span></h3>
+      <button onclick="hideDetailModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center transition"><svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+    <div id="detail-content" class="p-6"></div>
+  </div>
+</div>
+
+<script>
+// ==========================================================================
+// DATA: Airports
+// ==========================================================================
+const AIRPORTS=[
+{c:"PEK",n:"北京首都国际机场",ci:"北京",en:"Beijing",co:"中国",la:40.08,lo:116.59},
+{c:"PKX",n:"北京大兴国际机场",ci:"北京",en:"Beijing",co:"中国",la:39.51,lo:116.41},
+{c:"PVG",n:"上海浦东国际机场",ci:"上海",en:"Shanghai",co:"中国",la:31.14,lo:121.81},
+{c:"SHA",n:"上海虹桥国际机场",ci:"上海",en:"Shanghai",co:"中国",la:31.20,lo:121.34},
+{c:"CAN",n:"广州白云国际机场",ci:"广州",en:"Guangzhou",co:"中国",la:23.39,lo:113.30},
+{c:"SZX",n:"深圳宝安国际机场",ci:"深圳",en:"Shenzhen",co:"中国",la:22.64,lo:113.81},
+{c:"CTU",n:"成都天府国际机场",ci:"成都",en:"Chengdu",co:"中国",la:30.32,lo:104.44},
+{c:"CKG",n:"重庆江北国际机场",ci:"重庆",en:"Chongqing",co:"中国",la:29.72,lo:106.64},
+{c:"HGH",n:"杭州萧山国际机场",ci:"杭州",en:"Hangzhou",co:"中国",la:30.23,lo:120.43},
+{c:"XIY",n:"西安咸阳国际机场",ci:"西安",en:"Xi'an",co:"中国",la:34.45,lo:108.75},
+{c:"KMG",n:"昆明长水国际机场",ci:"昆明",en:"Kunming",co:"中国",la:24.99,lo:102.74},
+{c:"WUH",n:"武汉天河国际机场",ci:"武汉",en:"Wuhan",co:"中国",la:30.78,lo:114.21},
+{c:"NKG",n:"南京禄口国际机场",ci:"南京",en:"Nanjing",co:"中国",la:31.74,lo:118.86},
+{c:"TSN",n:"天津滨海国际机场",ci:"天津",en:"Tianjin",co:"中国",la:39.12,lo:117.35},
+{c:"TAO",n:"青岛胶东国际机场",ci:"青岛",en:"Qingdao",co:"中国",la:36.27,lo:120.12},
+{c:"XMN",n:"厦门高崎国际机场",ci:"厦门",en:"Xiamen",co:"中国",la:24.54,lo:118.13},
+{c:"DLC",n:"大连周水子国际机场",ci:"大连",en:"Dalian",co:"中国",la:38.97,lo:121.54},
+{c:"SYX",n:"三亚凤凰国际机场",ci:"三亚",en:"Sanya",co:"中国",la:18.30,lo:109.41},
+{c:"HAK",n:"海口美兰国际机场",ci:"海口",en:"Haikou",co:"中国",la:19.93,lo:110.46},
+{c:"HKG",n:"香港国际机场",ci:"香港",en:"Hong Kong",co:"中国香港",la:22.31,lo:113.91},
+{c:"MFM",n:"澳门国际机场",ci:"澳门",en:"Macau",co:"中国澳门",la:22.15,lo:113.59},
+{c:"TPE",n:"台北桃园国际机场",ci:"台北",en:"Taipei",co:"中国台湾",la:25.08,lo:121.23},
+{c:"NRT",n:"东京成田国际机场",ci:"东京",en:"Tokyo",co:"日本",la:35.76,lo:140.39},
+{c:"HND",n:"东京羽田国际机场",ci:"东京",en:"Tokyo",co:"日本",la:35.55,lo:139.78},
+{c:"KIX",n:"大阪关西国际机场",ci:"大阪",en:"Osaka",co:"日本",la:34.43,lo:135.24},
+{c:"NGO",n:"名古屋中部国际机场",ci:"名古屋",en:"Nagoya",co:"日本",la:34.86,lo:136.81},
+{c:"FUK",n:"福冈机场",ci:"福冈",en:"Fukuoka",co:"日本",la:33.59,lo:130.45},
+{c:"CTS",n:"札幌新千岁机场",ci:"札幌",en:"Sapporo",co:"日本",la:42.77,lo:141.69},
+{c:"ICN",n:"首尔仁川国际机场",ci:"首尔",en:"Seoul",co:"韩国",la:37.46,lo:126.44},
+{c:"GMP",n:"首尔金浦国际机场",ci:"首尔",en:"Seoul",co:"韩国",la:37.56,lo:126.79},
+{c:"PUS",n:"釜山金海国际机场",ci:"釜山",en:"Busan",co:"韩国",la:35.18,lo:128.94},
+{c:"SIN",n:"新加坡樟宜机场",ci:"新加坡",en:"Singapore",co:"新加坡",la:1.36,lo:103.99},
+{c:"BKK",n:"曼谷素万那普机场",ci:"曼谷",en:"Bangkok",co:"泰国",la:13.69,lo:100.75},
+{c:"DMK",n:"曼谷廊曼机场",ci:"曼谷",en:"Bangkok",co:"泰国",la:13.91,lo:100.61},
+{c:"KUL",n:"吉隆坡国际机场",ci:"吉隆坡",en:"Kuala Lumpur",co:"马来西亚",la:2.75,lo:101.71},
+{c:"SGN",n:"胡志明市新山一机场",ci:"胡志明市",en:"Ho Chi Minh City",co:"越南",la:10.82,lo:106.65},
+{c:"HAN",n:"河内内排国际机场",ci:"河内",en:"Hanoi",co:"越南",la:21.22,lo:105.81},
+{c:"MNL",n:"马尼拉机场",ci:"马尼拉",en:"Manila",co:"菲律宾",la:14.51,lo:121.02},
+{c:"DPS",n:"巴厘岛机场",ci:"巴厘岛",en:"Bali",co:"印度尼西亚",la:-8.75,lo:115.17},
+{c:"CGK",n:"雅加达机场",ci:"雅加达",en:"Jakarta",co:"印度尼西亚",la:-6.13,lo:106.66},
+{c:"LHR",n:"伦敦希思罗机场",ci:"伦敦",en:"London",co:"英国",la:51.47,lo:-0.46},
+{c:"CDG",n:"巴黎戴高乐机场",ci:"巴黎",en:"Paris",co:"法国",la:49.01,lo:2.55},
+{c:"FRA",n:"法兰克福机场",ci:"法兰克福",en:"Frankfurt",co:"德国",la:50.03,lo:8.57},
+{c:"AMS",n:"阿姆斯特丹机场",ci:"阿姆斯特丹",en:"Amsterdam",co:"荷兰",la:52.31,lo:4.77},
+{c:"FCO",n:"罗马菲乌米奇诺机场",ci:"罗马",en:"Rome",co:"意大利",la:41.80,lo:12.25},
+{c:"MAD",n:"马德里机场",ci:"马德里",en:"Madrid",co:"西班牙",la:40.47,lo:-3.57},
+{c:"IST",n:"伊斯坦布尔机场",ci:"伊斯坦布尔",en:"Istanbul",co:"土耳其",la:41.26,lo:28.74},
+{c:"ZRH",n:"苏黎世机场",ci:"苏黎世",en:"Zurich",co:"瑞士",la:47.46,lo:8.55},
+{c:"HEL",n:"赫尔辛基机场",ci:"赫尔辛基",en:"Helsinki",co:"芬兰",la:60.32,lo:24.97},
+{c:"SVO",n:"莫斯科谢列梅捷沃机场",ci:"莫斯科",en:"Moscow",co:"俄罗斯",la:55.97,lo:37.41},
+{c:"JFK",n:"纽约肯尼迪机场",ci:"纽约",en:"New York",co:"美国",la:40.64,lo:-73.78},
+{c:"LAX",n:"洛杉矶国际机场",ci:"洛杉矶",en:"Los Angeles",co:"美国",la:33.94,lo:-118.41},
+{c:"SFO",n:"旧金山国际机场",ci:"旧金山",en:"San Francisco",co:"美国",la:37.62,lo:-122.38},
+{c:"ORD",n:"芝加哥奥黑尔机场",ci:"芝加哥",en:"Chicago",co:"美国",la:41.98,lo:-87.90},
+{c:"SEA",n:"西雅图机场",ci:"西雅图",en:"Seattle",co:"美国",la:47.45,lo:-122.31},
+{c:"YVR",n:"温哥华国际机场",ci:"温哥华",en:"Vancouver",co:"加拿大",la:49.19,lo:-123.18},
+{c:"YYZ",n:"多伦多机场",ci:"多伦多",en:"Toronto",co:"加拿大",la:43.68,lo:-79.63},
+{c:"DXB",n:"迪拜国际机场",ci:"迪拜",en:"Dubai",co:"阿联酋",la:25.25,lo:55.36},
+{c:"DOH",n:"多哈哈马德机场",ci:"多哈",en:"Doha",co:"卡塔尔",la:25.26,lo:51.57},
+{c:"AUH",n:"阿布扎比机场",ci:"阿布扎比",en:"Abu Dhabi",co:"阿联酋",la:24.43,lo:54.65},
+{c:"SYD",n:"悉尼国际机场",ci:"悉尼",en:"Sydney",co:"澳大利亚",la:-33.95,lo:151.18},
+{c:"MEL",n:"墨尔本机场",ci:"墨尔本",en:"Melbourne",co:"澳大利亚",la:-37.67,lo:144.84},
+{c:"AKL",n:"奥克兰机场",ci:"奥克兰",en:"Auckland",co:"新西兰",la:-37.01,lo:174.79},
+];
+const AIRPORT_MAP=Object.fromEntries(AIRPORTS.map(a=>[a.c,a]));
+
+// ==========================================================================
+// DATA: Airlines
+// ==========================================================================
+const AIRLINES={
+CA:{name:"中国国航",en:"Air China",color:"#CC0000",rating:78,type:"full"},
+MU:{name:"东方航空",en:"China Eastern",color:"#003399",rating:75,type:"full"},
+CZ:{name:"南方航空",en:"China Southern",color:"#005BAC",rating:76,type:"full"},
+HU:{name:"海南航空",en:"Hainan Airlines",color:"#D4171E",rating:82,type:"full"},
+"3U":{name:"四川航空",en:"Sichuan Airlines",color:"#E60012",rating:72,type:"full"},
+ZH:{name:"深圳航空",en:"Shenzhen Airlines",color:"#00529B",rating:73,type:"full"},
+MF:{name:"厦门航空",en:"Xiamen Air",color:"#003876",rating:77,type:"full"},
+HO:{name:"吉祥航空",en:"Juneyao Airlines",color:"#EC1C24",rating:74,type:"full"},
+"9C":{name:"春秋航空",en:"Spring Airlines",color:"#70B529",rating:62,type:"budget"},
+GS:{name:"天津航空",en:"Tianjin Airlines",color:"#1B75BC",rating:65,type:"budget"},
+NH:{name:"全日空",en:"ANA",color:"#003B7A",rating:92,type:"full"},
+JL:{name:"日本航空",en:"JAL",color:"#CC0000",rating:91,type:"full"},
+MM:{name:"乐桃航空",en:"Peach",color:"#FF6699",rating:63,type:"budget"},
+KE:{name:"大韩航空",en:"Korean Air",color:"#004B87",rating:86,type:"full"},
+OZ:{name:"韩亚航空",en:"Asiana",color:"#C8102E",rating:84,type:"full"},
+"7C":{name:"济州航空",en:"Jeju Air",color:"#F58220",rating:61,type:"budget"},
+TW:{name:"德威航空",en:"T'way Air",color:"#E31837",rating:60,type:"budget"},
+SQ:{name:"新加坡航空",en:"Singapore Airlines",color:"#002B5C",rating:96,type:"full"},
+CX:{name:"国泰航空",en:"Cathay Pacific",color:"#005D3D",rating:88,type:"full"},
+TG:{name:"泰国国际航空",en:"Thai Airways",color:"#6B1F7C",rating:78,type:"full"},
+VN:{name:"越南航空",en:"Vietnam Airlines",color:"#003876",rating:72,type:"full"},
+AK:{name:"亚洲航空",en:"AirAsia",color:"#FF0000",rating:65,type:"budget"},
+TR:{name:"酷航",en:"Scoot",color:"#FFD100",rating:66,type:"budget"},
+PR:{name:"菲律宾航空",en:"Philippine Airlines",color:"#071E3E",rating:70,type:"full"},
+GA:{name:"印尼鹰航",en:"Garuda Indonesia",color:"#00529B",rating:76,type:"full"},
+BA:{name:"英国航空",en:"British Airways",color:"#075AAA",rating:82,type:"full"},
+AF:{name:"法国航空",en:"Air France",color:"#002157",rating:80,type:"full"},
+LH:{name:"汉莎航空",en:"Lufthansa",color:"#05164D",rating:83,type:"full"},
+KL:{name:"荷兰皇家航空",en:"KLM",color:"#00A1DE",rating:82,type:"full"},
+AY:{name:"芬兰航空",en:"Finnair",color:"#002F5F",rating:81,type:"full"},
+TK:{name:"土耳其航空",en:"Turkish Airlines",color:"#C8102E",rating:83,type:"full"},
+SU:{name:"俄罗斯航空",en:"Aeroflot",color:"#0A3161",rating:72,type:"full"},
+LX:{name:"瑞士航空",en:"Swiss",color:"#D71920",rating:84,type:"full"},
+EK:{name:"阿联酋航空",en:"Emirates",color:"#D71920",rating:93,type:"full"},
+QR:{name:"卡塔尔航空",en:"Qatar Airways",color:"#5C0632",rating:95,type:"full"},
+EY:{name:"阿提哈德航空",en:"Etihad",color:"#BD8B13",rating:86,type:"full"},
+AA:{name:"美国航空",en:"American Airlines",color:"#0078D2",rating:72,type:"full"},
+UA:{name:"美联航",en:"United Airlines",color:"#002244",rating:73,type:"full"},
+DL:{name:"达美航空",en:"Delta",color:"#003366",rating:78,type:"full"},
+AC:{name:"加拿大航空",en:"Air Canada",color:"#F01428",rating:77,type:"full"},
+QF:{name:"澳洲航空",en:"Qantas",color:"#E0004D",rating:85,type:"full"},
+NZ:{name:"新西兰航空",en:"Air New Zealand",color:"#000000",rating:87,type:"full"},
+};
+
+// ==========================================================================
+// UTILITIES
+// ==========================================================================
+function haversine(la1,lo1,la2,lo2){const R=6371,dLa=toRad(la2-la1),dLo=toRad(lo2-lo1),a=Math.sin(dLa/2)**2+Math.cos(toRad(la1))*Math.cos(toRad(la2))*Math.sin(dLo/2)**2;return R*2*Math.asin(Math.sqrt(a))}
+function toRad(d){return d*Math.PI/180}
+function hashStr(s){let h=0;for(let i=0;i<s.length;i++)h=((h<<5)-h)+s.charCodeAt(i),h|=0;return h>>>0}
+function mulberry32(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function seededRng(origin,dest,date){return mulberry32(hashStr(origin+dest+date))}
+
+function rngInt(rng,min,max){return Math.floor(rng()*(max-min+1))+min}
+function rngFloat(rng,min,max){return min+rng()*(max-min)}
+function rngChoice(rng,arr){return arr[Math.floor(rng()*arr.length)]}
+function rngShuffle(rng,arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function rngWeighted(rng,items,weights){const total=weights.reduce((a,b)=>a+b,0);let r=rng()*total;for(let i=0;i<items.length;i++){r-=weights[i];if(r<=0)return items[i]}return items[items.length-1]}
+function rngSample(rng,arr,k){const s=rngShuffle(rng,arr);return s.slice(0,Math.min(k,s.length))}
+
+function formatDuration(min){const h=Math.floor(min/60),m=min%60;return h>0?`${h}h${m>0?m+'m':''}`:m+'m'}
+
+// ==========================================================================
+// CORE: Choose airlines for a route
+// ==========================================================================
+function chooseAirlines(origin,dest,rng){
+  const o=AIRPORT_MAP[origin]||{},d=AIRPORT_MAP[dest]||{},oc=o.co||'',dc=d.co||'';
+  const cn=["CA","MU","CZ","HU","3U","ZH","MF","HO","9C"];
+  const regionMap={"日本":["NH","JL","MM"],"韩国":["KE","OZ","7C","TW"],"新加坡":["SQ","TR"],"泰国":["TG","AK"],"越南":["VN"],"菲律宾":["PR"],"印度尼西亚":["GA"],"马来西亚":["AK"],"英国":["BA"],"法国":["AF"],"德国":["LH"],"荷兰":["KL"],"芬兰":["AY"],"土耳其":["TK"],"俄罗斯":["SU"],"瑞士":["LX"],"美国":["AA","UA","DL"],"加拿大":["AC"],"阿联酋":["EK","EY"],"卡塔尔":["QR"],"澳大利亚":["QF"],"新西兰":["NZ"],"中国香港":["CX"]};
+  let cands=[];
+  if(oc.includes("中国")||dc.includes("中国"))cands.push(...cn);
+  for(const country of[oc,dc])if(regionMap[country])cands.push(...regionMap[country]);
+  const dist=haversine(o.la||0,o.lo||0,d.la||0,d.lo||0);
+  if(dist>4000)cands.push("EK","QR","TK","SQ","CX");
+  const seen=new Set();const unique=[];
+  for(const c of cands)if(!seen.has(c)&&AIRLINES[c]){seen.add(c);unique.push(c)}
+  if(unique.length<4){const extras=Object.keys(AIRLINES).filter(k=>!seen.has(k));const sh=rngShuffle(rng,extras);unique.push(...sh.slice(0,4-unique.length))}
+  const shuffled=rngShuffle(rng,unique);
+  return shuffled.slice(0,rngInt(rng,6,Math.min(12,shuffled.length)));
+}
+
+// ==========================================================================
+// CORE: Generate flights
+// ==========================================================================
+function generateFlights(origin,dest,depDate,cabin,passengers){
+  const rng=seededRng(origin,dest,depDate);
+  const o=AIRPORT_MAP[origin],d=AIRPORT_MAP[dest];
+  if(!o||!d)return[];
+  const dist=haversine(o.la,o.lo,d.la,d.lo);
+  const baseHours=dist/850;
+  const cabinMult={economy:1,premium_economy:1.6,business:3.2,first:5.5}[cabin]||1;
+  const basePricePerKm=dist<2000?0.55:dist<5000?0.45:0.38;
+  const basePrice=dist*basePricePerKm*cabinMult;
+  const airlines=chooseAirlines(origin,dest,rng);
+  const flights=[];
+  const hubs={EK:"DXB",QR:"DOH",EY:"AUH",TK:"IST",SQ:"SIN",CX:"HKG",KE:"ICN",NH:"NRT",LH:"FRA",AF:"CDG",BA:"LHR",AY:"HEL",CA:"PEK",MU:"PVG",CZ:"CAN"};
+  for(const alCode of airlines){
+    const al=AIRLINES[alCode];const isBudget=al.type==="budget";
+    const variants=rngInt(rng,1,3);
+    for(let v=0;v<variants;v++){
+      let stops=0;
+      if(dist>6000)stops=rngWeighted(rng,[0,1,2],[30,50,20]);
+      else if(dist>3000)stops=rngWeighted(rng,[0,1],[60,40]);
+      else stops=rngWeighted(rng,[0,1],[85,15]);
+      let durH=baseHours*(1+stops*0.5)+rngFloat(rng,-0.3,0.5);durH=Math.max(1,durH);
+      const durMin=Math.round(durH*60);
+      let pMult=1;
+      if(isBudget)pMult=rngFloat(rng,.45,.7);
+      else if(al.rating>90)pMult=rngFloat(rng,1.1,1.5);
+      else if(al.rating>80)pMult=rngFloat(rng,.85,1.2);
+      else pMult=rngFloat(rng,.7,1.1);
+      if(stops>0)pMult*=rngFloat(rng,.65,.85);
+      let price=Math.max(200,Math.round(basePrice*pMult*rngFloat(rng,.9,1.15)));
+      const depHour=rngChoice(rng,[6,7,8,9,10,11,13,14,15,16,17,18,19,20,21,22]);
+      const depMinute=rngChoice(rng,[0,5,10,15,20,25,30,35,40,45,50,55]);
+      const depDt=new Date(depDate+'T00:00:00');depDt.setHours(depHour,depMinute);
+      const arrDt=new Date(depDt.getTime()+durMin*60000);
+      const transitCities=[];
+      if(stops>0){const hub=hubs[alCode];if(hub&&hub!==origin&&hub!==dest)transitCities.push(AIRPORT_MAP[hub].ci);
+      else{for(const p of["HKG","ICN","SIN","DXB","PVG","NRT"])if(p!==origin&&p!==dest){transitCities.push(AIRPORT_MAP[p].ci);break}}
+      if(stops>1&&transitCities.length<2)for(const e of["IST","FRA","DOH","BKK"])if(e!==origin&&e!==dest&&!transitCities.includes(AIRPORT_MAP[e]?.ci)){transitCities.push(AIRPORT_MAP[e].ci);break}}
+      const platformNames=[{n:"携程",id:"ctrip",i:"🔵"},{n:"飞猪",id:"fliggy",i:"🟠"},{n:"去哪儿",id:"qunar",i:"🟢"},{n:"同程",id:"tongcheng",i:"🟡"},{n:"天巡",id:"skyscanner",i:"🟦"},{n:"Trip.com",id:"trip",i:"🔴"}];
+      const chosenPf=rngSample(rng,platformNames,rngInt(rng,3,6));
+      const platformPrices=chosenPf.map(pf=>({platform:pf.n,platform_id:pf.id,icon:pf.i,price:Math.round(price*(1+rngFloat(rng,-.06,.08)))})).sort((a,b)=>a.price-b.price);
+      const baggage=isBudget?"7kg仅手提":(cabin==="business"||cabin==="first")?"32kg×2":"23kg×1";
+      const meals=isBudget?"需另购":durMin<120?"含小食":"含餐食";
+      const flightNo=alCode+rngInt(rng,100,9999);
+      const fid=(hashStr(flightNo+depDate+v)>>>0).toString(16).slice(0,12);
+      flights.push({id:fid,flight_no:flightNo,airline_code:alCode,airline_name:al.name,airline_name_en:al.en,airline_color:al.color,airline_rating:al.rating,airline_type:al.type,
+        origin,origin_city:o.ci,dest,dest_city:d.ci,
+        dep_time:`${String(depHour).padStart(2,'0')}:${String(depMinute).padStart(2,'0')}`,
+        arr_time:`${String(arrDt.getHours()).padStart(2,'0')}:${String(arrDt.getMinutes()).padStart(2,'0')}`,
+        dep_date:depDate,arr_date:arrDt.toISOString().split('T')[0],
+        duration_min:durMin,stops,transit_cities:transitCities,cabin,
+        price,price_per_person:price,total_price:price*passengers,passengers,
+        platform_prices:platformPrices,baggage,meals,
+        refundable:!isBudget&&rng()>0.3,changeable:!isBudget,
+        wifi:al.rating>80||rng()>0.6,entertainment:al.rating>75||rng()>0.5,power_outlet:al.rating>70||rng()>0.4,badges:[]});
+    }
+  }
+  return flights;
+}
+
+// ==========================================================================
+// CORE: Score flights
+// ==========================================================================
+function scoreFlights(flights){
+  if(!flights.length)return flights;
+  const prices=flights.map(f=>f.price),durs=flights.map(f=>f.duration_min);
+  const minP=Math.min(...prices),maxP=Math.max(...prices),minD=Math.min(...durs),maxD=Math.max(...durs);
+  const pRange=maxP-minP||1,dRange=maxD-minD||1;
+  for(const f of flights){
+    const priceScore=Math.max(0,100-(f.price-minP)/pRange*100);
+    const durScore=Math.max(0,100-(f.duration_min-minD)/dRange*100);
+    let convScore=100;if(f.stops===1)convScore=65;else if(f.stops>=2)convScore=35;
+    const depH=parseInt(f.dep_time);if(depH<7||depH>=23)convScore-=15;
+    if(f.refundable)convScore+=5;if(f.changeable)convScore+=3;
+    convScore=Math.max(0,Math.min(100,convScore));
+    const airlineScore=Math.min(100,f.airline_rating);
+    let comfortScore=0,comfortCount=0;
+    for(const feat of['wifi','entertainment','power_outlet']){comfortCount++;if(f[feat])comfortScore+=100}
+    if(f.meals==='含餐食'){comfortScore+=100;comfortCount++}else if(f.meals==='含小食'){comfortScore+=50;comfortCount++}else comfortCount++;
+    comfortScore=comfortScore/Math.max(comfortCount,1);
+    const value=priceScore*.35+durScore*.25+convScore*.18+airlineScore*.12+comfortScore*.10;
+    f.scores={price:+priceScore.toFixed(1),duration:+durScore.toFixed(1),convenience:+convScore.toFixed(1),airline:+airlineScore.toFixed(1),comfort:+comfortScore.toFixed(1),value:+value.toFixed(1)};
+    const pros=[],cons=[];
+    if(priceScore>=80)pros.push("价格极具竞争力");else if(priceScore>=60)pros.push("价格合理");else if(priceScore<30)cons.push("价格偏高");
+    if(f.stops===0)pros.push("直飞航班");else if(f.stops>=2)cons.push(`需中转${f.stops}次`);
+    if(durScore>=80)pros.push("飞行时间短");else if(durScore<30)cons.push("飞行时间较长");
+    if(f.airline_rating>=90)pros.push(`${f.airline_name}五星服务`);else if(f.airline_rating>=80)pros.push(`${f.airline_name}口碑优秀`);
+    if(f.airline_type==="budget")cons.push("廉价航空，舒适度一般");
+    if(!f.refundable)cons.push("不可退票");
+    if(f.baggage==="7kg仅手提")cons.push("无免费托运行李");
+    if(f.wifi)pros.push("机上WiFi");
+    if(f.entertainment&&f.airline_type!=="budget")pros.push("机上娱乐系统");
+    if(depH<7)cons.push("凌晨出发");else if(depH>=22)cons.push("深夜出发");
+    if(f.refundable)pros.push("支持退票");
+    if(f.meals==="含餐食")pros.push("含机上餐食");
+    f.pros=pros.slice(0,5);f.cons=cons.slice(0,5);
+  }
+  flights.sort((a,b)=>b.scores.value-a.scores.value);
+  if(flights[0])flights[0].badges.push("最佳性价比");
+  const cheapest=flights.reduce((a,b)=>a.price<b.price?a:b);cheapest.badges.push("最低价格");
+  const fastest=flights.reduce((a,b)=>a.duration_min<b.duration_min?a:b);fastest.badges.push("最短用时");
+  const bestSvc=flights.reduce((a,b)=>a.airline_rating>b.airline_rating?a:b);bestSvc.badges.push("最佳服务");
+  return flights;
+}
+
+// ==========================================================================
+// CORE: Build platform links
+// ==========================================================================
+function buildPlatformLinks(origin,dest,depDate,cabin,passengers){
+  const o=AIRPORT_MAP[origin]||{},d=AIRPORT_MAP[dest]||{};
+  const [y,m,day]=depDate.split("-");const yymmdd=y.slice(2)+m+day;
+  const cabinCtrip={economy:"Y",premium_economy:"S",business:"C",first:"F"}[cabin]||"Y";
+  const cabinSky={economy:"economy",premium_economy:"premiumeconomy",business:"business",first:"first"}[cabin]||"economy";
+  const cabinGoogle={economy:"1",premium_economy:"2",business:"3",first:"4"}[cabin]||"1";
+  const cabinBooking={economy:"ECONOMY",premium_economy:"PREMIUM_ECONOMY",business:"BUSINESS",first:"FIRST"}[cabin]||"ECONOMY";
+  const cabinTrip={economy:"y",premium_economy:"s",business:"c",first:"f"}[cabin]||"y";
+  return[
+    {id:"ctrip",name:"携程",icon:"🔵",color:"#003580",desc:"国内最大OTA",url:`https://flights.ctrip.com/online/list/oneway-${origin}-${dest}?depdate=${depDate}&cabin=${cabinCtrip}&adult=${passengers}`},
+    {id:"fliggy",name:"飞猪",icon:"🟠",color:"#FF6A00",desc:"常有大促活动",url:`https://www.fliggy.com/redirect?type=5&dcode=${origin}&acode=${dest}&ddate=${depDate}&retDate=&from=domestic&adult=${passengers}`},
+    {id:"qunar",name:"去哪儿",icon:"🟢",color:"#00C29B",desc:"低价航线有优势",url:`https://flight.qunar.com/site/oneway_list.htm?searchDepartureAirport=${o.ci||''}&searchArrivalAirport=${d.ci||''}&searchDepartureTime=${depDate}&fromCode=${origin}&toCode=${dest}&cabin_grade=${cabinCtrip}`},
+    {id:"tongcheng",name:"同程旅行",icon:"🟡",color:"#FF9900",desc:"微信入口方便",url:`https://www.ly.com/flights/itinerary/oneway/${origin}-${dest}?date=${depDate}&from=${o.ci||''}&to=${d.ci||''}&adult=${passengers}`},
+    {id:"skyscanner",name:"天巡",icon:"🟦",color:"#0770E3",desc:"全球比价引擎",url:`https://www.skyscanner.net/transport/flights/${origin.toLowerCase()}/${dest.toLowerCase()}/${yymmdd}/?adultsv2=${passengers}&cabinclass=${cabinSky}`},
+    {id:"google",name:"Google Flights",icon:"🔍",color:"#4285F4",desc:"价格日历好用",url:`https://www.google.com/travel/flights?q=Flights+to+${dest}+from+${origin}+on+${depDate}&curr=CNY&seat=${cabinGoogle}&passengers=${passengers}`},
+    {id:"trip",name:"Trip.com",icon:"🔴",color:"#287DFA",desc:"境外航线有优势",url:`https://www.trip.com/flights/${(o.en||'').toLowerCase()}-to-${(d.en||'').toLowerCase()}/tickets-${origin.toLowerCase()}-${dest.toLowerCase()}?dcity=${origin}&acity=${dest}&ddate=${depDate}&cabin=${cabinTrip}&adult=${passengers}`},
+    {id:"booking",name:"Booking",icon:"🔷",color:"#003580",desc:"酒店机票可打包",url:`https://www.booking.com/flights/details?type=ONEWAY&adults=${passengers}&cabinClass=${cabinBooking}&from=${origin}.AIRPORT&to=${dest}.AIRPORT&depart=${depDate}`},
+    {id:"momondo",name:"Momondo",icon:"🟣",color:"#E3563A",desc:"善于发现隐藏低价",url:`https://www.momondo.com/flight-search/${origin}-${dest}/${depDate}?sort=bestflight_a&adults=${passengers}`},
+  ];
+}
+
+// ==========================================================================
+// STATE
+// ==========================================================================
+let allFlights=[],filteredFlights=[],searchMeta={},platformLinksData=[],compareSet=new Set(),activeFilters=new Set(),currentSort='value';
+
+// ==========================================================================
+// INIT
+// ==========================================================================
+document.addEventListener('DOMContentLoaded',()=>{
+  const d=new Date();d.setDate(d.getDate()+14);
+  document.getElementById('dep-date').value=d.toISOString().split('T')[0];
+  document.getElementById('dep-date').min=new Date().toISOString().split('T')[0];
+  document.addEventListener('click',e=>{
+    if(!e.target.closest('#origin-input')&&!e.target.closest('#origin-dropdown'))document.getElementById('origin-dropdown').classList.add('hidden');
+    if(!e.target.closest('#dest-input')&&!e.target.closest('#dest-dropdown'))document.getElementById('dest-dropdown').classList.add('hidden');
+  });
+});
+
+// ==========================================================================
+// AIRPORT AUTOCOMPLETE
+// ==========================================================================
+let searchTimer=null;
+function searchAirport(field,query){
+  clearTimeout(searchTimer);
+  if(query.length<1){document.getElementById(field+'-dropdown').classList.add('hidden');return}
+  searchTimer=setTimeout(()=>{
+    const q=query.toLowerCase();
+    const results=AIRPORTS.filter(a=>a.c.toLowerCase().includes(q)||a.n.includes(query)||a.ci.includes(query)||a.en.toLowerCase().includes(q)||a.co.includes(query)).slice(0,10);
+    renderDropdown(field,results);
+  },100);
+}
+function showDropdown(field){const input=document.getElementById(field+'-input');if(input.value.length>=1)searchAirport(field,input.value)}
+function renderDropdown(field,airports){
+  const dd=document.getElementById(field+'-dropdown');
+  if(!airports.length){dd.classList.add('hidden');return}
+  dd.innerHTML=airports.map(a=>`
+    <div class="px-4 py-2.5 hover:bg-brand-50 cursor-pointer flex items-center gap-3 transition" onclick="selectAirport('${field}','${a.c}','${a.ci} ${a.c}')">
+      <span class="w-10 h-7 rounded bg-slate-100 flex items-center justify-center text-xs font-bold text-slate-600">${a.c}</span>
+      <div class="flex-1 min-w-0"><div class="text-sm font-medium text-slate-800 truncate">${a.ci} · ${a.n}</div><div class="text-xs text-slate-400">${a.co}</div></div>
+    </div>`).join('');
+  dd.classList.remove('hidden');
+}
+function selectAirport(field,code,display){document.getElementById(field+'-input').value=display;document.getElementById(field+'-code').value=code;document.getElementById(field+'-dropdown').classList.add('hidden')}
+function swapCities(){const oi=document.getElementById('origin-input'),di=document.getElementById('dest-input'),oc=document.getElementById('origin-code'),dc=document.getElementById('dest-code');[oi.value,di.value]=[di.value,oi.value];[oc.value,dc.value]=[dc.value,oc.value]}
+const AIRPORT_NAMES={PVG:'上海 PVG',PEK:'北京 PEK',CAN:'广州 CAN',CTU:'成都 CTU',SZX:'深圳 SZX',HKG:'香港 HKG',NRT:'东京 NRT',ICN:'首尔 ICN',BKK:'曼谷 BKK',SIN:'新加坡 SIN',KIX:'大阪 KIX',LHR:'伦敦 LHR',CDG:'巴黎 CDG',FRA:'法兰克福 FRA',JFK:'纽约 JFK',LAX:'洛杉矶 LAX',SFO:'旧金山 SFO',DXB:'迪拜 DXB',SYD:'悉尼 SYD',DPS:'巴厘岛 DPS'};
+function quickSearch(o,d){document.getElementById('origin-input').value=AIRPORT_NAMES[o]||o;document.getElementById('origin-code').value=o;document.getElementById('dest-input').value=AIRPORT_NAMES[d]||d;document.getElementById('dest-code').value=d;doSearch()}
+
+// ==========================================================================
+// SEARCH (all client-side)
+// ==========================================================================
+function doSearch(){
+  const origin=document.getElementById('origin-code').value,dest=document.getElementById('dest-code').value,depDate=document.getElementById('dep-date').value;
+  const passengers=parseInt(document.getElementById('passengers').value),cabin=document.getElementById('cabin').value;
+  if(!origin||!dest){alert('请选择出发和到达城市');return}
+  if(!depDate){alert('请选择出发日期');return}
+  document.getElementById('loading-section').classList.remove('hidden');
+  document.getElementById('results-section').classList.add('hidden');
+  compareSet.clear();activeFilters.clear();updateCompareBar();resetFilterButtons();
+  const btn=document.getElementById('search-btn');btn.disabled=true;
+  btn.innerHTML='<svg class="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg> 搜索中...';
+  setTimeout(()=>{
+    const flights=generateFlights(origin,dest,depDate,cabin,passengers);
+    allFlights=scoreFlights(flights);
+    const o=AIRPORT_MAP[origin]||{},d=AIRPORT_MAP[dest]||{};
+    const dist=haversine(o.la||0,o.lo||0,d.la||0,d.lo||0);
+    searchMeta={origin,dest,origin_city:o.ci||origin,dest_city:d.ci||dest,dep_date:depDate,cabin,passengers,distance_km:Math.round(dist),total_results:allFlights.length};
+    platformLinksData=buildPlatformLinks(origin,dest,depDate,cabin,passengers);
+    currentSort='value';applyFiltersAndSort();renderPlatformLinks();
+    document.getElementById('loading-section').classList.add('hidden');
+    document.getElementById('results-section').classList.remove('hidden');
+    window.scrollTo({top:document.getElementById('results-section').offsetTop-80,behavior:'smooth'});
+    btn.disabled=false;
+    btn.innerHTML='<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg> 搜索航班';
+  },600);
+}
+
+// ==========================================================================
+// FILTERS & SORT
+// ==========================================================================
+function toggleFilter(name){
+  if(activeFilters.has(name))activeFilters.delete(name);else activeFilters.add(name);
+  const btn=document.getElementById('filter-'+name);
+  if(activeFilters.has(name)){btn.classList.add('bg-brand-600','text-white','border-brand-600');btn.classList.remove('bg-white','text-slate-600')}
+  else{btn.classList.remove('bg-brand-600','text-white','border-brand-600');btn.classList.add('bg-white','text-slate-600')}
+  applyFiltersAndSort();
+}
+function resetFilterButtons(){document.querySelectorAll('.filter-btn').forEach(b=>{b.classList.remove('bg-brand-600','text-white','border-brand-600');b.classList.add('bg-white','text-slate-600')})}
+function sortFlights(by){
+  currentSort=by;
+  document.querySelectorAll('.sort-btn').forEach(b=>{b.classList.remove('tab-active','bg-white','shadow-sm');b.classList.add('text-slate-500')});
+  const active=document.querySelector(`[data-sort="${by}"]`);active.classList.add('tab-active','bg-white','shadow-sm');active.classList.remove('text-slate-500');
+  applyFiltersAndSort();
+}
+function applyFiltersAndSort(){
+  let flights=[...allFlights];
+  if(activeFilters.has('direct'))flights=flights.filter(f=>f.stops===0);
+  if(activeFilters.has('refundable'))flights=flights.filter(f=>f.refundable);
+  if(activeFilters.has('fullservice'))flights=flights.filter(f=>f.airline_type==='full');
+  if(activeFilters.has('wifi'))flights=flights.filter(f=>f.wifi);
+  const fns={value:(a,b)=>b.scores.value-a.scores.value,price:(a,b)=>a.price-b.price,duration:(a,b)=>a.duration_min-b.duration_min,rating:(a,b)=>b.airline_rating-a.airline_rating};
+  flights.sort(fns[currentSort]||fns.value);filteredFlights=flights;renderResults();
+}
+
+// ==========================================================================
+// RENDER: Platform links
+// ==========================================================================
+function renderPlatformLinks(){
+  const container=document.getElementById('platform-links'),grid=document.getElementById('platform-links-grid');
+  if(!platformLinksData.length){container.classList.add('hidden');return}
+  container.classList.remove('hidden');
+  grid.innerHTML=platformLinksData.map(p=>`
+    <a href="${p.url}" target="_blank" rel="noopener" class="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-white border border-emerald-100 hover:border-emerald-300 hover:shadow-md transition group cursor-pointer">
+      <span class="text-2xl group-hover:scale-110 transition">${p.icon}</span>
+      <span class="text-xs font-semibold text-slate-700">${p.name}</span>
+      <span class="text-[10px] text-slate-400 text-center leading-tight">${p.desc}</span>
+    </a>`).join('');
+}
+function openAllPlatforms(){
+  if(!platformLinksData.length)return;
+  if(!confirm(`即将打开 ${platformLinksData.length} 个平台的搜索页面。\n请允许浏览器弹出窗口。继续？`))return;
+  platformLinksData.forEach((p,i)=>setTimeout(()=>window.open(p.url,'_blank'),i*300));
+}
+
+// ==========================================================================
+// RENDER: Results
+// ==========================================================================
+function renderResults(){
+  const cabinNames={economy:'经济舱',premium_economy:'超级经济舱',business:'商务舱',first:'头等舱'};
+  document.getElementById('results-title').textContent=`${searchMeta.origin_city} → ${searchMeta.dest_city}`;
+  document.getElementById('results-subtitle').textContent=`${searchMeta.dep_date} · ${cabinNames[searchMeta.cabin]||'经济舱'} · ${searchMeta.passengers}人 · 约${searchMeta.distance_km}km · 找到${filteredFlights.length}个航班`;
+  if(!filteredFlights.length){document.getElementById('flight-list').innerHTML='';document.getElementById('no-results').classList.remove('hidden');document.getElementById('ai-recommendation').classList.add('hidden');return}
+  document.getElementById('no-results').classList.add('hidden');renderAIRecommendation();
+  document.getElementById('flight-list').innerHTML=filteredFlights.map((f,i)=>renderFlightCard(f,i)).join('');
+}
+function renderAIRecommendation(){
+  const el=document.getElementById('ai-recommendation');if(!filteredFlights.length){el.classList.add('hidden');return}el.classList.remove('hidden');
+  const best=filteredFlights[0],cheapest=[...filteredFlights].sort((a,b)=>a.price-b.price)[0],fastest=[...filteredFlights].sort((a,b)=>a.duration_min-b.duration_min)[0];
+  el.innerHTML=`<div class="flex items-start gap-3"><div class="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-500 to-purple-600 flex items-center justify-center flex-shrink-0 mt-0.5"><svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L1 21h22L12 2zm0 4l7.53 13H4.47L12 6z"/><circle cx="12" cy="16" r="1.5"/><path d="M11 10h2v4h-2z"/></svg></div>
+  <div class="flex-1 min-w-0"><div class="text-sm font-semibold text-brand-800 mb-1.5">AI 智能推荐 <span class="text-xs text-amber-500 font-normal">(基于演示数据)</span></div>
+  <div class="text-sm text-slate-700 leading-relaxed">综合评分最高的是 <b class="text-brand-700">${best.airline_name} ${best.flight_no}</b>（性价比 ${best.scores.value}分），¥${best.price}/人${best.stops===0?'，直飞':''}，耗时${formatDuration(best.duration_min)}。${cheapest.id!==best.id?` 最便宜的是 ${cheapest.airline_name} ¥${cheapest.price}/人。`:''}${fastest.id!==best.id&&fastest.id!==cheapest.id?` 最快到达的是 ${fastest.airline_name}，仅需${formatDuration(fastest.duration_min)}。`:''}</div></div></div>`;
+}
+function renderFlightCard(f,index){
+  const isCompared=compareSet.has(f.id);
+  const badges=(f.badges||[]).map(b=>{const cls=b==='最佳性价比'?'badge-best':b==='最低价格'?'badge-cheap':b==='最短用时'?'badge-fast':'badge-service';return`<span class="${cls} text-white text-[10px] px-2 py-0.5 rounded-full font-medium">${b}</span>`}).join('');
+  const stopsText=f.stops===0?'<span class="text-emerald-600 font-medium">直飞</span>':`<span class="text-amber-600">经停${f.stops}次</span>${f.transit_cities.length?'<span class="text-slate-400 text-xs ml-1">('+f.transit_cities.join('、')+')</span>':''}`;
+  const scoreColor=f.scores.value>=75?'text-emerald-600':f.scores.value>=55?'text-amber-600':'text-slate-500';
+  const circumference=2*Math.PI*18;const offset=circumference*(1-f.scores.value/100);
+  const lowestPlatform=f.platform_prices[0];
+  return`
+  <div class="flight-card bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden animate-fade-in demo-stripe" style="animation-delay:${index*50}ms">
+    <div class="p-4 md:p-5">
+      <div class="flex flex-col md:flex-row md:items-center gap-4">
+        <div class="flex items-center gap-3 md:w-40 flex-shrink-0">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white text-xs font-bold shadow-md" style="background:${f.airline_color}">${f.airline_code}</div>
+          <div><div class="text-sm font-semibold text-slate-800">${f.airline_name}</div><div class="text-xs text-slate-400">${f.flight_no} <span class="text-amber-400">· 演示</span></div></div>
+        </div>
+        <div class="flex-1 flex items-center gap-3">
+          <div class="text-center"><div class="text-xl font-bold text-slate-800">${f.dep_time}</div><div class="text-xs text-slate-400">${f.origin}</div></div>
+          <div class="flex-1 flex flex-col items-center px-2">
+            <div class="text-xs text-slate-400 mb-1">${formatDuration(f.duration_min)}</div>
+            <div class="w-full h-px bg-slate-200 relative"><div class="absolute left-0 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-brand-500"></div><div class="absolute right-0 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-brand-500"></div>${f.stops>0?Array(f.stops).fill(0).map((_,i)=>`<div class="absolute top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-amber-400 border-2 border-white" style="left:${((i+1)/(f.stops+1))*100}%"></div>`).join(''):''}</div>
+            <div class="text-[11px] mt-1">${stopsText}</div>
+          </div>
+          <div class="text-center"><div class="text-xl font-bold text-slate-800">${f.arr_time}</div><div class="text-xs text-slate-400">${f.dest}${f.arr_date!==f.dep_date?' <span class=text-amber-500>+1</span>':''}</div></div>
+        </div>
+        <div class="flex items-center gap-4 md:gap-6">
+          <div class="relative w-12 h-12 flex-shrink-0" title="综合评分 ${f.scores.value}">
+            <svg class="w-12 h-12 -rotate-90" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="none" stroke="#e2e8f0" stroke-width="3"/><circle cx="20" cy="20" r="18" fill="none" stroke="${f.scores.value>=75?'#10b981':f.scores.value>=55?'#f59e0b':'#94a3b8'}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${circumference}" stroke-dashoffset="${offset}" class="score-ring"/></svg>
+            <span class="absolute inset-0 flex items-center justify-center text-xs font-bold ${scoreColor}">${Math.round(f.scores.value)}</span>
+          </div>
+          <div class="text-right">
+            <div class="text-2xl font-extrabold text-brand-700">¥${f.price.toLocaleString()}<sup class="text-[9px] text-amber-400 font-normal ml-0.5">演示</sup></div>
+            <div class="text-[11px] text-slate-400">${searchMeta.passengers>1?'每人 · 共¥'+f.total_price.toLocaleString():'每人'}</div>
+          </div>
+        </div>
+      </div>
+      ${badges?`<div class="flex gap-1.5 mt-3">${badges}</div>`:''}
+      <div class="flex flex-wrap items-center gap-2 mt-3 text-[11px]">
+        <span class="px-2 py-0.5 rounded bg-slate-50 text-slate-500">🧳 ${f.baggage}</span>
+        <span class="px-2 py-0.5 rounded bg-slate-50 text-slate-500">🍱 ${f.meals}</span>
+        ${f.wifi?'<span class="px-2 py-0.5 rounded bg-blue-50 text-blue-600">📶 WiFi</span>':''}
+        ${f.entertainment?'<span class="px-2 py-0.5 rounded bg-purple-50 text-purple-600">🎬 娱乐</span>':''}
+        ${f.refundable?'<span class="px-2 py-0.5 rounded bg-green-50 text-green-600">✓ 可退票</span>':'<span class="px-2 py-0.5 rounded bg-red-50 text-red-500">✗ 不可退</span>'}
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-2 mt-3">
+        ${f.pros.length?`<div class="flex flex-wrap gap-1">${f.pros.map(p=>`<span class="text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">✓ ${p}</span>`).join('')}</div>`:'<div></div>'}
+        ${f.cons.length?`<div class="flex flex-wrap gap-1">${f.cons.map(c=>`<span class="text-[11px] text-red-600 bg-red-50 px-2 py-0.5 rounded-full">✗ ${c}</span>`).join('')}</div>`:'<div></div>'}
+      </div>
+      <div class="flex items-center gap-2 mt-3 pt-3 border-t border-slate-50">
+        <button onclick="toggleCompare('${f.id}')" class="px-3 py-1.5 text-xs rounded-lg border ${isCompared?'border-brand-500 bg-brand-50 text-brand-700':'border-slate-200 text-slate-500 hover:border-brand-300 hover:text-brand-600'} transition">${isCompared?'✓ 已选对比':'+ 加入对比'}</button>
+        <button onclick="showDetail('${f.id}')" class="px-3 py-1.5 text-xs rounded-lg border border-slate-200 text-slate-500 hover:border-brand-300 hover:text-brand-600 transition">查看详情</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ==========================================================================
+// COMPARE
+// ==========================================================================
+function toggleCompare(id){if(compareSet.has(id))compareSet.delete(id);else if(compareSet.size<4)compareSet.add(id);else{alert('最多同时对比4个航班');return}updateCompareBar();applyFiltersAndSort()}
+function clearCompare(){compareSet.clear();updateCompareBar();applyFiltersAndSort()}
+function updateCompareBar(){const bar=document.getElementById('compare-bar'),count=document.getElementById('compare-count'),chips=document.getElementById('compare-chips');count.textContent=compareSet.size;if(compareSet.size>0){bar.classList.remove('translate-y-full','opacity-0');chips.innerHTML=allFlights.filter(f=>compareSet.has(f.id)).map(f=>`<span class="px-2 py-1 rounded-lg text-xs bg-brand-50 text-brand-700 font-medium">${f.airline_name} ¥${f.price}</span>`).join('')}else bar.classList.add('translate-y-full','opacity-0')}
+function showCompareModal(){
+  const selected=allFlights.filter(f=>compareSet.has(f.id));if(!selected.length)return;const cols=selected.length;
+  const fields=[{label:'航空公司',fn:f=>`<div class="font-semibold">${f.airline_name}</div><div class="text-xs text-slate-400">${f.flight_no}</div>`},{label:'价格',fn:f=>`<span class="text-lg font-bold text-brand-700">¥${f.price.toLocaleString()}</span>`},{label:'综合评分',fn:f=>`<span class="text-lg font-bold ${f.scores.value>=75?'text-emerald-600':f.scores.value>=55?'text-amber-600':'text-slate-500'}">${f.scores.value}</span><span class="text-xs text-slate-400">/100</span>`},{label:'出发/到达',fn:f=>`${f.dep_time} → ${f.arr_time}`},{label:'飞行时间',fn:f=>formatDuration(f.duration_min)},{label:'经停',fn:f=>f.stops===0?'<span class="text-emerald-600">直飞</span>':`${f.stops}次 (${f.transit_cities.join('、')})`},{label:'行李',fn:f=>f.baggage},{label:'餐食',fn:f=>f.meals},{label:'退改',fn:f=>`${f.refundable?'✓ 可退':'✗ 不可退'} / ${f.changeable?'✓ 可改':'✗ 不可改'}`},{label:'WiFi',fn:f=>f.wifi?'✓':'✗'},{label:'娱乐',fn:f=>f.entertainment?'✓':'✗'},{label:'优点',fn:f=>f.pros.map(p=>`<div class="text-emerald-700 text-xs">✓ ${p}</div>`).join('')},{label:'缺点',fn:f=>f.cons.map(c=>`<div class="text-red-600 text-xs">✗ ${c}</div>`).join('')}];
+  const gridClass=cols===2?'grid-cols-2':cols===3?'grid-cols-3':'grid-cols-4';
+  const header=`<div class="bg-amber-50 border border-amber-200 rounded-lg p-2 mb-4 text-xs text-amber-700 text-center">⚠️ 对比数据为演示模拟，真实价格请在各平台查看</div><div class="grid ${gridClass} gap-3 mb-4">${selected.map(f=>`<div class="text-center p-3 rounded-xl bg-slate-50"><div class="w-10 h-10 rounded-xl mx-auto mb-2 flex items-center justify-center text-white text-xs font-bold" style="background:${f.airline_color}">${f.airline_code}</div><div class="font-semibold text-sm">${f.airline_name}</div></div>`).join('')}</div>`;
+  const rows=fields.map(field=>`<div class="py-3 border-b border-slate-50"><div class="text-xs font-medium text-slate-500 mb-2">${field.label}</div><div class="grid ${gridClass} gap-3">${selected.map(f=>`<div class="text-sm">${field.fn(f)}</div>`).join('')}</div></div>`).join('');
+  document.getElementById('compare-content').innerHTML=header+rows;document.getElementById('compare-modal').classList.remove('hidden');document.body.style.overflow='hidden';
+}
+function hideCompareModal(){document.getElementById('compare-modal').classList.add('hidden');document.body.style.overflow=''}
+
+// ==========================================================================
+// DETAIL MODAL
+// ==========================================================================
+function showDetail(id){
+  const f=allFlights.find(x=>x.id===id);if(!f)return;
+  const scoreItems=[{label:'价格评分',score:f.scores.price,color:'#10b981'},{label:'用时评分',score:f.scores.duration,color:'#3b82f6'},{label:'便捷评分',score:f.scores.convenience,color:'#f59e0b'},{label:'航司评分',score:f.scores.airline,color:'#8b5cf6'},{label:'舒适评分',score:f.scores.comfort,color:'#ec4899'}];
+  document.getElementById('detail-content').innerHTML=`
+    <div class="bg-amber-50 border border-amber-200 rounded-lg p-2.5 mb-5 text-xs text-amber-700 text-center">⚠️ 以下为演示数据，真实票价请通过各平台查看</div>
+    <div class="flex items-center gap-3 mb-6"><div class="w-12 h-12 rounded-xl flex items-center justify-center text-white text-sm font-bold shadow-lg" style="background:${f.airline_color}">${f.airline_code}</div><div><div class="text-lg font-bold">${f.airline_name} · ${f.airline_name_en}</div><div class="text-sm text-slate-400">${f.flight_no} · ${f.airline_type==='budget'?'廉价航空':'全服务航空'}</div></div></div>
+    <div class="bg-slate-50 rounded-xl p-4 mb-5"><div class="flex items-center justify-between"><div class="text-center"><div class="text-2xl font-bold">${f.dep_time}</div><div class="text-sm text-slate-500">${f.origin_city} (${f.origin})</div><div class="text-xs text-slate-400">${f.dep_date}</div></div><div class="flex-1 flex flex-col items-center px-4"><div class="text-sm font-medium text-slate-600">${formatDuration(f.duration_min)}</div><div class="w-full h-0.5 bg-brand-200 my-2 relative rounded-full"><div class="absolute left-0 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-brand-500"></div><div class="absolute right-0 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-brand-500"></div></div><div class="text-xs">${f.stops===0?'<span class="text-emerald-600">直飞</span>':`<span class="text-amber-600">经停${f.stops}次 (${f.transit_cities.join('、')})</span>`}</div></div><div class="text-center"><div class="text-2xl font-bold">${f.arr_time}</div><div class="text-sm text-slate-500">${f.dest_city} (${f.dest})</div><div class="text-xs text-slate-400">${f.arr_date}${f.arr_date!==f.dep_date?' <span class="text-amber-500">(+1天)</span>':''}</div></div></div></div>
+    <div class="mb-5"><div class="flex items-center justify-between mb-3"><h4 class="font-semibold text-slate-800">综合评分</h4><span class="text-2xl font-extrabold ${f.scores.value>=75?'text-emerald-600':f.scores.value>=55?'text-amber-600':'text-slate-500'}">${f.scores.value}<span class="text-sm font-normal text-slate-400">/100</span></span></div>${scoreItems.map(s=>`<div class="flex items-center gap-3 mb-2"><span class="text-xs text-slate-500 w-16">${s.label}</span><div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full rounded-full transition-all duration-1000" style="width:${s.score}%;background:${s.color}"></div></div><span class="text-xs font-medium w-8 text-right" style="color:${s.color}">${Math.round(s.score)}</span></div>`).join('')}</div>
+    <div class="grid grid-cols-2 gap-3 mb-5"><div class="p-3 rounded-xl bg-emerald-50"><div class="text-xs font-semibold text-emerald-800 mb-2">👍 优点</div>${f.pros.map(p=>`<div class="text-xs text-emerald-700 mb-1">✓ ${p}</div>`).join('')}</div><div class="p-3 rounded-xl bg-red-50"><div class="text-xs font-semibold text-red-800 mb-2">👎 缺点</div>${f.cons.map(c=>`<div class="text-xs text-red-600 mb-1">✗ ${c}</div>`).join('')}</div></div>
+    <div class="mb-5"><h4 class="font-semibold text-slate-800 mb-3">服务信息</h4><div class="grid grid-cols-2 gap-2 text-sm"><div class="flex items-center gap-2 p-2 rounded-lg bg-slate-50"><span>🧳</span><span>${f.baggage}</span></div><div class="flex items-center gap-2 p-2 rounded-lg bg-slate-50"><span>🍱</span><span>${f.meals}</span></div><div class="flex items-center gap-2 p-2 rounded-lg bg-slate-50"><span>📶</span><span>${f.wifi?'有WiFi':'无WiFi'}</span></div><div class="flex items-center gap-2 p-2 rounded-lg bg-slate-50"><span>🎬</span><span>${f.entertainment?'有娱乐':'无娱乐系统'}</span></div><div class="flex items-center gap-2 p-2 rounded-lg bg-slate-50"><span>🔌</span><span>${f.power_outlet?'有充电口':'无充电口'}</span></div><div class="flex items-center gap-2 p-2 rounded-lg bg-slate-50"><span>💰</span><span>${f.refundable?'可退票':'不可退票'}</span></div></div></div>`;
+  document.getElementById('detail-modal').classList.remove('hidden');document.body.style.overflow='hidden';
+}
+function hideDetailModal(){document.getElementById('detail-modal').classList.add('hidden');document.body.style.overflow=''}
+</script>
+</body>
+</html>
